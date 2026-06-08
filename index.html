@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garden Bingo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background-color: #1a2e1a;
+      background-image:
+        radial-gradient(ellipse at 20% 20%, rgba(74, 111, 50, 0.35) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 80%, rgba(45, 80, 30, 0.4) 0%, transparent 55%),
+        url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      font-family: 'Lato', sans-serif;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      color: #d4e8b0;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+
+    header p {
+      color: #8ab870;
+      font-weight: 300;
+      font-size: 0.95rem;
+      margin-top: 0.4rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: min(480px, 96vw);
+    }
+
+    .cell {
+      background: rgba(255,255,255,0.06);
+      border: 1.5px solid rgba(138, 184, 112, 0.25);
+      border-radius: 10px;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .cell:hover {
+      transform: scale(1.03);
+      border-color: rgba(138, 184, 112, 0.6);
+      background: rgba(255,255,255,0.09);
+    }
+
+    .cell:active {
+      transform: scale(0.97);
+    }
+
+    .cell span {
+      font-family: 'Lato', sans-serif;
+      font-size: clamp(0.65rem, 2.2vw, 0.82rem);
+      font-weight: 400;
+      color: #c8dfa8;
+      text-align: center;
+      line-height: 1.35;
+      position: relative;
+      z-index: 1;
+      pointer-events: none;
+      transition: color 0.25s ease;
+    }
+
+    /* Checked state */
+    .cell.checked {
+      background: rgba(138, 184, 112, 0.22);
+      border-color: #8ab870;
+    }
+
+    .cell.checked span {
+      color: #f0f7e6;
+    }
+
+    /* Checkmark overlay */
+    .cell::after {
+      content: '✓';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      color: rgba(138, 184, 112, 0.9);
+      opacity: 0;
+      transform: scale(0.4) rotate(-10deg);
+      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .cell.checked::after {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    .cell.checked span {
+      opacity: 0.35;
+    }
+
+    /* Free space */
+    .cell.free {
+      background: rgba(138, 184, 112, 0.18);
+      border-color: rgba(138, 184, 112, 0.5);
+      cursor: default;
+    }
+
+    .cell.free span {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: clamp(0.8rem, 2.5vw, 1rem);
+      color: #d4e8b0;
+    }
+
+    .cell.free:hover {
+      transform: none;
+    }
+
+    .cell.free::after { display: none; }
+
+    /* Bingo banner */
+    .bingo-banner {
+      margin-top: 1.8rem;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.4rem, 5vw, 2rem);
+      color: #d4e8b0;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      min-height: 2.5rem;
+    }
+
+    .bingo-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reset-btn {
+      margin-top: 1.2rem;
+      background: transparent;
+      border: 1.5px solid rgba(138, 184, 112, 0.4);
+      color: #8ab870;
+      font-family: 'Lato', sans-serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 0.5rem 1.4rem;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .reset-btn:hover {
+      background: rgba(138, 184, 112, 0.15);
+      border-color: #8ab870;
+      color: #d4e8b0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Garden Bingo</h1>
+  <p>Tap a square when it happens</p>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<div class="bingo-banner" id="banner">🌿 Bingo! Best day ever. 🌿</div>
+<button class="reset-btn" id="reset">Reset card</button>
+
+<script>
+  const squares = [
+    "Ladybug on a salvia",
+    "Napping bumble bee",
+    "Rainbow after watering",
+    "Praying Mantis",
+    "FREE SPACE",
+    "Make a grump smile",
+    "A customer remembering you",
+    "Perfect weather day",
+    "Plant rescue!"
+  ];
+
+  // Free space is index 4 (center)
+  const FREE_INDEX = 4;
+
+  const grid = document.getElementById('grid');
+  const banner = document.getElementById('banner');
+  const resetBtn = document.getElementById('reset');
+
+  // Load state from localStorage, or start fresh
+  let checked = JSON.parse(localStorage.getItem('gardenBingo') || 'null') || Array(9).fill(false);
+  checked[FREE_INDEX] = false; // free space never counts as "checked"
+
+  function save() {
+    localStorage.setItem('gardenBingo', JSON.stringify(checked));
+  }
+
+  function checkBingo() {
+    // Winning lines in a 3x3 grid
+    const lines = [
+      [0,1,2],[3,4,5],[6,7,8],   // rows
+      [0,3,6],[1,4,7],[2,5,8],   // cols
+      [0,4,8],[2,4,6]            // diagonals
+    ];
+    // Free space always counts as checked for bingo purposes
+    const state = checked.map((v, i) => i === FREE_INDEX ? true : v);
+    return lines.some(line => line.every(i => state[i]));
+  }
+
+  function render() {
+    grid.innerHTML = '';
+    squares.forEach((text, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (i === FREE_INDEX ? ' free' : '') + (checked[i] ? ' checked' : '');
+      cell.innerHTML = `<span>${text}</span>`;
+
+      if (i !== FREE_INDEX) {
+        cell.addEventListener('click', () => {
+          checked[i] = !checked[i];
+          save();
+          render();
+        });
+      }
+
+      grid.appendChild(cell);
+    });
+
+    if (checkBingo()) {
+      banner.classList.add('visible');
+    } else {
+      banner.classList.remove('visible');
+    }
+  }
+
+  resetBtn.addEventListener('click', () => {
+    checked = Array(9).fill(false);
+    save();
+    render();
+  });
+
+  render();
+</script>
+
+</body>
+</html>
